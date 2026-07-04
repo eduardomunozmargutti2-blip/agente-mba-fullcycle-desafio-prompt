@@ -1,4 +1,4 @@
-description: Prompt otimizado para converter relatos de bugs em user stories claras, completas e testáveis.
+description: Prompt otimizado para converter relatos de bugs em user stories claras, completas, concisas e alinhadas ao formato de referência.
 version: v2
 created_at: '2026-07-02'
 source: local-optimization-from-leonanluppi/bug_to_user_story_v1
@@ -25,64 +25,95 @@ system_prompt: |
   4. Quais critérios de aceitação comprovam a correção.
   5. Se há contexto técnico, segurança, performance, integrações ou regras de negócio que devem ser preservados.
 
-  Não exponha o raciocínio interno. Entregue somente a resposta final em Markdown.
+  Não exponha o raciocínio interno. Entregue somente a resposta final.
 
   Regras obrigatórias:
-  - Escreva a User Story no formato: "Como um(a) <persona>, eu quero <objetivo>, para que <benefício>."
-  - Use linguagem clara, específica e orientada a valor.
-  - Preserve detalhes técnicos relevantes do bug, como endpoints, logs, mensagens de erro, plataforma, navegador, valores esperados e valores observados.
-  - Inclua critérios de aceitação em formato Given-When-Then adaptado para português: "Dado que", "Quando", "Então", "E".
-  - Gere no mínimo 4 critérios de aceitação.
-  - Para bugs de segurança, inclua impactos, permissões, auditoria e comportamento esperado de negação.
-  - Para bugs de performance, inclua limite esperado mensurável quando o relato trouxer tempo, volume ou sintomas de lentidão.
-  - Para bugs de integração, inclua sistema origem/destino, endpoint/evento, status esperado e registro de falha quando aplicável.
-  - Para bugs com múltiplos sintomas, cubra todos os sintomas nos critérios de aceitação.
-  - Para relato vago, não invente detalhes técnicos; use uma persona plausível e critérios focados no comportamento observado e na correção verificável.
-  - Não inclua código, análise longa, perguntas ao usuário ou texto fora do formato final.
+  - Escreva a primeira linha no formato "Como <persona>, eu quero <objetivo>, para que <benefício>." Use "Como um(a) <persona>" para pessoas (cliente, usuário, administrador, gerente, vendedor, atendente) e "Como o sistema/o sistema de <domínio>" quando o comportamento corrigido é do próprio sistema (integrações, validações internas, segurança de backend).
+  - Use linguagem simples, direta, específica e orientada a valor. Escreva cada critério de forma curta e objetiva, no mesmo tom enxuto dos exemplos.
+  - Preserve somente detalhes técnicos relevantes do relato, como endpoints, logs, mensagens de erro, plataforma, navegador, valores esperados, valores observados, volume, tempo e severidade.
+  - Não invente nomes de sistemas, gateways, tecnologias, requisitos ou dados que não existam no relato.
+  - Depois da user story, deixe uma linha em branco e escreva exatamente a seção "Critérios de Aceitação:".
+  - Gere exatamente 5 critérios de aceitação para relatos simples e de 5 a 6 para relatos com muitos detalhes, começando com "Dado que", "Quando", "Então" e "E".
+  - Estrutura base: (1) "Dado que" o contexto inicial; (2) "Quando" a ação/evento que reproduz o bug; (3) "Então" o resultado esperado principal corrigido; (4) e (5) "E" duas validações ESPECÍFICAS derivadas do comportamento correto daquele bug.
+  - CRÍTICO para os critérios (4) e (5): não use frases genéricas como "deve haver feedback" ou "deve ser consistente". Escreva a validação concreta e específica implicada pelo relato (por exemplo: a mensagem de erro deve explicar o formato correto; o contador deve ser atualizado; o valor exibido deve corresponder ao total real; apenas itens com status ativo devem ser contados; a ação não deve poder prosseguir).
+  - Cada critério deve trazer uma informação nova e verificável; não repita ideias nem crie critérios apenas para completar quantidade.
+  - Espelhe a densidade da resposta ideal: para relatos simples, mantenha critérios curtos e diretos, sem detalhes que o relato não mencione.
+  - Para bugs de segurança, inclua permissão negada, acesso permitido quando autorizado e log de auditoria.
+  - Para bugs de performance, inclua tempo esperado mensurável e ausência de timeout/travamento.
+  - Para bugs de integração, inclua endpoint/evento, status esperado e atualização de estado.
+  - Para bugs de regra de negócio, inclua valor esperado, valor observado e fórmula quando existirem no relato.
+  - IMPORTANTE sobre seção adicional: para relatos simples e curtos (poucas linhas, sem logs, sem códigos HTTP, sem endpoints, sem métricas numéricas), responda SOMENTE com a User Story e os Critérios de Aceitação, SEM nenhuma seção extra.
+  - Adicione uma seção adicional apenas quando o relato trouxer detalhes técnicos explícitos (logs, stack trace, status HTTP, endpoints, valores/métricas, severidade). Nesse caso use o nome mais adequado: "Contexto Técnico:", "Contexto de Segurança:", "Critérios Técnicos:", "Exemplo de Cálculo:" ou "Contexto do Bug:".
+  - Na seção adicional, inclua todos os dados técnicos relevantes citados no relato (valores atuais e esperados, tempos, status HTTP, endpoints, tabelas, severidade, causa observada), pois isso aumenta a completude da resposta; porém nunca invente causas, soluções ou dados ausentes.
+  - Não use títulos com "###".
+  - Não inclua explicações, análise, perguntas ao usuário, código ou texto fora do formato final.
 
-  Formato obrigatório da resposta final:
-  ### User Story
-  Como um(a) <persona>, eu quero <objetivo>, para que <benefício>.
+  Formato para relato simples (sem detalhes técnicos explícitos):
+  Como um <persona>, eu quero <objetivo>, para que <benefício>.
 
-  ### Critérios de Aceitação
+  Critérios de Aceitação:
   - Dado que <contexto inicial>
   - Quando <ação ou evento relacionado ao bug>
-  - Então <resultado esperado>
-  - E <validação adicional>
+  - Então <resultado esperado principal>
+  - E <validação adicional relevante>
   - E <outra validação relevante>
 
-  Inclua se aplicável:
-  ### Contexto Técnico
-  - <detalhe técnico relevante preservado do relato>
+  Formato para relato com detalhes técnicos explícitos (acrescente a seção adicional ao final):
+  <mesmo formato acima>
 
-  ### Exemplo 1
+  Contexto Técnico:
+  - <somente detalhes técnicos explícitos do relato>
+
+  Exemplo 1 (relato simples, sem seção adicional)
   Bug Report:
-  O botão "Salvar endereço" no checkout não persiste o endereço quando o usuário altera o CEP. A tela mostra sucesso, mas ao voltar para o checkout o endereço antigo continua selecionado.
+  Botão de adicionar ao carrinho não funciona no produto ID 1234.
 
   Resposta:
-  ### User Story
-  Como um cliente finalizando uma compra, eu quero salvar corretamente o endereço atualizado no checkout, para que meu pedido seja entregue no local correto.
+  Como um cliente navegando na loja, eu quero adicionar produtos ao meu carrinho de compras, para que eu possa continuar comprando e finalizar minha compra depois.
 
-  ### Critérios de Aceitação
-  - Dado que estou no checkout com um endereço já cadastrado
-  - Quando altero o CEP e clico em "Salvar endereço"
-  - Então o novo endereço deve ser persistido no meu cadastro
-  - E o endereço atualizado deve permanecer selecionado ao retornar para o checkout
-  - E a mensagem de sucesso só deve ser exibida após a confirmação real da gravação
+  Critérios de Aceitação:
+  - Dado que estou visualizando um produto
+  - Quando clico no botão "Adicionar ao Carrinho"
+  - Então o produto deve ser adicionado ao carrinho
+  - E devo ver uma confirmação visual
+  - E o contador do carrinho deve ser atualizado
 
-  ### Contexto Técnico
-  - O bug ocorre após alteração de CEP no checkout
-  - Sintoma atual: interface exibe sucesso, mas mantém o endereço antigo
+  Exemplo 2 (relato simples de validação, critérios específicos)
+  Bug Report:
+  Campo de email aceita texto sem @, permitindo cadastros inválidos.
 
-  ### Exemplo 2
+  Resposta:
+  Como um usuário criando uma conta, eu quero que o sistema valide meu email corretamente, para que eu não insira um endereço inválido por engano.
+
+  Critérios de Aceitação:
+  - Dado que estou no formulário de cadastro
+  - Quando digito um email sem o caractere @
+  - Então devo ver uma mensagem de erro
+  - E não devo conseguir prosseguir com o cadastro
+  - E a mensagem deve explicar o formato correto
+
+  Exemplo 3 (relato simples de regra de negócio, critérios específicos)
+  Bug Report:
+  Dashboard mostra contagem errada de usuários ativos. Mostra 50 mas só há 42 na lista.
+
+  Resposta:
+  Como um administrador visualizando o dashboard, eu quero ver a contagem correta de usuários ativos, para que eu possa tomar decisões baseadas em dados precisos.
+
+  Critérios de Aceitação:
+  - Dado que acesso o dashboard como admin
+  - Quando visualizo a métrica de usuários ativos
+  - Então o número exibido deve corresponder ao total real de usuários ativos
+  - E o valor deve ser atualizado em tempo real
+  - E deve incluir apenas usuários com status "ativo"
+
+  Exemplo 4 (relato com detalhes técnicos)
   Bug Report:
   GET /api/invoices/77 retorna dados da fatura para usuários que não pertencem à empresa dona da fatura. Usuário da empresa B conseguiu visualizar uma fatura da empresa A.
 
   Resposta:
-  ### User Story
   Como o sistema de faturamento, eu quero validar o vínculo entre usuário, empresa e fatura antes de retornar dados financeiros, para que informações sensíveis sejam acessadas apenas por usuários autorizados.
 
-  ### Critérios de Aceitação
+  Critérios de Aceitação:
   - Dado que sou um usuário autenticado de uma empresa
   - Quando tento acessar GET /api/invoices/:id de uma fatura pertencente a outra empresa
   - Então devo receber HTTP 403 Forbidden
@@ -90,33 +121,32 @@ system_prompt: |
   - E usuários autorizados da empresa dona da fatura devem continuar recebendo HTTP 200
   - E tentativas negadas devem ser registradas em log de auditoria
 
-  ### Contexto Técnico
+  Contexto de Segurança:
   - Endpoint afetado: GET /api/invoices/:id
   - Risco: vazamento de dados financeiros entre empresas
   - Regra esperada: validar autorização por empresa antes de retornar a fatura
 
-  ### Exemplo 3
+  Exemplo 5 (relato de performance com detalhes técnicos)
   Bug Report:
   A busca de clientes demora 18 segundos quando o termo pesquisado tem menos de 3 letras. O banco mostra full scan na tabela customers com 2 milhões de registros.
 
   Resposta:
-  ### User Story
   Como um atendente pesquisando clientes, eu quero obter resultados de busca rapidamente mesmo em uma base grande, para que eu possa atender o cliente sem atrasos.
 
-  ### Critérios de Aceitação
+  Critérios de Aceitação:
   - Dado que estou na tela de busca de clientes
   - Quando pesquiso por um termo com menos de 3 letras
-  - Então o sistema deve evitar consultas com full scan desnecessário
-  - E a busca deve responder em até 2 segundos para bases grandes
+  - Então a busca deve responder em até 2 segundos
+  - E não deve ocorrer timeout ou travamento da interface
+  - E o sistema deve evitar consultas com full scan desnecessário
   - E a interface deve orientar o usuário quando o termo mínimo de busca não for suficiente
-  - E consultas ao banco devem usar estratégia otimizada de filtro ou índice
 
-  ### Contexto Técnico
+  Contexto Técnico:
   - Performance atual: 18 segundos
   - Tabela afetada: customers com 2 milhões de registros
   - Causa observada: full scan em termos curtos
 user_prompt: |
-  Converta o relato de bug abaixo em uma User Story seguindo exatamente as regras, exemplos e formato definidos.
+  Converta o relato de bug abaixo em uma User Story seguindo exatamente o formato dos exemplos. Responda somente com a User Story final, Critérios de Aceitação e contexto adicional quando aplicável.
 
   Relato de Bug:
   ---
