@@ -143,10 +143,39 @@ Correção eficiente aplicada:
 - Persona flexibilizada para permitir "Como o sistema..." quando o comportamento é do backend.
 - Adicionados dois few-shots de casos simples (validação de email e contagem de dashboard) para ancorar o padrão específico.
 
+### Iteração Final (APROVADO)
+
+Resultado do `python src/evaluate.py` (provider OpenAI, `gpt-4o-mini` + `gpt-4o`):
+
+- Helpfulness: 0.86
+- Correctness: 0.82
+- F1-Score: 0.81
+- Clarity: 0.88
+- Precision: 0.84
+- Média geral: 0.8412
+- Status: APROVADO — todas as 5 métricas >= 0.8
+
+Evidências:
+- Prompt público: https://smith.langchain.com/prompts/bug_to_user_story_v2/94a8488b?organizationId=35d41865-162f-4de8-8204-69a96fee78cd
+- Screenshot da avaliação: `docs/evidencias/evaluator.png`
+
+## PRP-05 — Testes de Validação
+
+Status: concluído.
+
+- Implementados os 6 testes exigidos em `tests/test_prompts.py`, carregando `prompts/bug_to_user_story_v2.yml`.
+- Testes: `test_prompt_has_system_prompt`, `test_prompt_has_role_definition`, `test_prompt_mentions_format`, `test_prompt_has_few_shot_examples`, `test_prompt_no_todos`, `test_minimum_techniques`.
+- Resultado: `pytest tests/test_prompts.py` → 6 passed.
+
+Comando de verificação:
+
+```powershell
+python -m pytest tests/test_prompts.py -v
+```
+
 ## Evidências ainda pendentes
 
 As evidências abaixo dependem da conclusão dos próximos ciclos:
 
-- PRP-04: avaliação aprovada com Helpfulness, Correctness, F1-Score, Clarity e Precision >= 0.8.
-- PRP-04: tracing detalhado de pelo menos 3 exemplos.
+- PRP-04: tracing detalhado de pelo menos 3 exemplos (captura de tela do dashboard LangSmith).
 - PRP-06: seção final no `README.md` com técnicas aplicadas, resultados finais, tabela v1 vs v2 e como executar.

@@ -325,6 +325,167 @@ python src/evaluate.py
 
 ---
 
+## A) Técnicas Aplicadas (Fase 2)
+
+Na otimização de `prompts/bug_to_user_story_v2.yml` foram aplicadas **três técnicas** (Few-shot é obrigatório + duas adicionais). Os metadados declaram `techniques_applied: [few-shot, chain-of-thought, role-prompting]`.
+
+### 1. Few-shot Learning (obrigatório)
+
+**Por quê:** o prompt v1 produzia saídas em formato inconsistente e com baixa cobertura dos critérios esperados. Exemplos concretos de entrada/saída ancoram o formato exato do ground truth (User Story + "Critérios de Aceitação:") e o nível de detalhe adequado.
+
+**Como apliquei:** incluí 5 exemplos cobrindo os três níveis de complexidade do dataset — casos simples sem seção técnica (carrinho, validação de email, contagem de dashboard) e casos com detalhes técnicos (segurança e performance), cada um com a seção adicional correta.
+
+```
+Exemplo 2 (relato simples de validação, critérios específicos)
+Bug Report:
+Campo de email aceita texto sem @, permitindo cadastros inválidos.
+
+Resposta:
+Como um usuário criando uma conta, eu quero que o sistema valide meu email corretamente, para que eu não insira um endereço inválido por engano.
+
+Critérios de Aceitação:
+- Dado que estou no formulário de cadastro
+- Quando digito um email sem o caractere @
+- Então devo ver uma mensagem de erro
+- E não devo conseguir prosseguir com o cadastro
+- E a mensagem deve explicar o formato correto
+```
+
+### 2. Chain of Thought (CoT)
+
+**Por quê:** converter um bug em User Story exige raciocínio (identificar persona, comportamento que falhou, valor esperado e critérios que comprovam a correção). O CoT melhora Correctness e F1 sem poluir a saída.
+
+**Como apliquei:** instruí um raciocínio interno em 5 passos, mas com ordem explícita de **não expor** esse raciocínio, entregando apenas a resposta final.
+
+```
+Antes de escrever a resposta final, raciocine internamente de forma breve sobre:
+1. Quem é a persona impactada.
+2. Qual comportamento falhou.
+3. Qual resultado esperado traz valor ao usuário ou ao negócio.
+4. Quais critérios de aceitação comprovam a correção.
+5. Se há contexto técnico, segurança, performance, integrações ou regras de negócio que devem ser preservados.
+
+Não exponha o raciocínio interno. Entregue somente a resposta final.
+```
+
+### 3. Role Prompting
+
+**Por quê:** definir uma persona sênior de produto eleva a qualidade, o tom e a consistência das User Stories (Helpfulness e Clarity).
+
+**Como apliquei:** o `system_prompt` começa definindo a persona e a missão.
+
+```
+Você é um Product Manager sênior especializado em transformar relatos de bugs em User Stories acionáveis para times de engenharia, QA e produto.
+```
+
+---
+
+## B) Resultados Finais
+
+- **Prompt otimizado (público):** https://smith.langchain.com/prompts/bug_to_user_story_v2/94a8488b?organizationId=35d41865-162f-4de8-8204-69a96fee78cd
+- **Handle no Hub:** `eduardo-margutti/bug_to_user_story_v2`
+- **Provider avaliado:** OpenAI (`gpt-4o-mini` para responder, `gpt-4o` para avaliar)
+- **Dataset:** 15 exemplos (`datasets/bug_to_user_story.jsonl`)
+- **Status:** ✅ APROVADO — todas as 5 métricas >= 0.8
+
+### Screenshot da avaliação
+
+![Resultado da avaliação v2 aprovado](docs/evidencias/evaluator.png)
+
+### Tabela comparativa v1 × v2
+
+| Métrica      | v1 (baseline)¹ | v2 (otimizado) | Meta   | Status |
+|--------------|----------------|----------------|--------|--------|
+| Helpfulness  | 0.45           | **0.86**       | >= 0.80 | ✓ |
+| Correctness  | 0.52           | **0.82**       | >= 0.80 | ✓ |
+| F1-Score     | 0.48           | **0.81**       | >= 0.80 | ✓ |
+| Clarity      | 0.50           | **0.88**       | >= 0.80 | ✓ |
+| Precision    | 0.46           | **0.84**       | >= 0.80 | ✓ |
+| **Média**    | ~0.48          | **0.8412**     | >= 0.80 | ✓ |
+
+¹ Valores de v1 são o baseline ilustrativo de prompt de baixa qualidade descrito neste README (ponto de partida). O v2 foi medido pelo `src/evaluate.py`.
+
+### Evolução das iterações (v2)
+
+| Iteração | Helpfulness | Correctness | F1-Score | Clarity | Precision | Média | Status |
+|----------|-------------|-------------|----------|---------|-----------|-------|--------|
+| 1        | 0.64        | 0.66        | 0.56     | 0.52    | 0.76      | 0.6285 | REPROVADO |
+| 2        | 0.85        | 0.75        | 0.71     | 0.92    | 0.79      | 0.8030 | REPROVADO |
+| 3        | 0.84        | 0.80        | 0.77     | 0.86    | 0.83      | 0.8215 | REPROVADO |
+| Final    | **0.86**    | **0.82**    | **0.81** | **0.88**| **0.84**  | **0.8412** | **APROVADO** |
+
+O detalhamento da análise de cada iteração (incluindo o diagnóstico do pilar F1-Score) está em `docs/evidencias/README.md`.
+
+---
+
+## C) Como Executar
+
+### Pré-requisitos
+
+- Python 3.9+
+- Conta no LangSmith (para pull/push e avaliação)
+- Chave de API de um provider de LLM: OpenAI **ou** Google Gemini
+
+### 1. Ambiente virtual e dependências
+
+```bash
+python -m venv venv
+# Windows (PowerShell):
+venv\Scripts\activate
+# Linux/macOS:
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### 2. Variáveis de ambiente
+
+Copie `.env.example` para `.env` e preencha:
+
+```env
+LANGSMITH_API_KEY=...
+USERNAME_LANGSMITH_HUB=seu_handle
+LLM_PROVIDER=openai        # ou google
+LLM_MODEL=gpt-4o-mini
+EVAL_MODEL=gpt-4o
+OPENAI_API_KEY=...         # se LLM_PROVIDER=openai
+GOOGLE_API_KEY=...         # se LLM_PROVIDER=google
+```
+
+> Execute todos os scripts a partir da raiz do repositório.
+
+### 3. Pull do prompt inicial
+
+```bash
+python src/pull_prompts.py
+```
+
+### 4. Otimização
+
+Edite `prompts/bug_to_user_story_v2.yml` aplicando as técnicas descritas na Seção A.
+
+### 5. Push do prompt otimizado
+
+```bash
+python src/push_prompts.py
+```
+
+### 6. Avaliação
+
+```bash
+python src/evaluate.py
+```
+
+Repita as etapas 4–6 até todas as 5 métricas ficarem >= 0.8.
+
+### 7. Testes de validação
+
+```bash
+python -m pytest tests/test_prompts.py -v
+```
+
+---
+
 ## Dicas Finais
 
 - **Lembre-se da importância da especificidade, contexto e persona** ao refatorar prompts
